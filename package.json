@@ -1,0 +1,28 @@
+{
+  "name": "peggys-cove",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A 3D simulation modeled after Peggys Cove, Nova Scotia, that runs in the browser: the granite below the lighthouse to walk on, built from public map and survey data and photographs taken there, with waves computed live by Daedala's water solvers. Drawn with three.js WebGPU.",
+  "license": "MIT",
+  "homepage": "https://metavert.io/3dweb/peggys-cove",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "data": "node tools/fetch-data.mjs",
+    "test": "node --import ./tools/register.mjs tools/check.mjs",
+    "daedala": "node --import ./tools/register.mjs tools/daedala-cli.mjs",
+    "dev": "vite web",
+    "build": "vite build web",
+    "preview": "node tools/serve.mjs web/dist web/public/data"
+  },
+  "dependencies": {
+    "daedala": "github:metavert-io/daedala#v0.1.6",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "vite": "^7.0.0"
+  }
+}

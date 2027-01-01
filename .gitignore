@@ -1,0 +1,15 @@
+node_modules
+local/
+web/dist/
+.daedala/
+# fetched from the live demo (npm run data)
+web/public/data
+web/public/assets
+# photographs stay out of the repository
+*.heic
+*.HEIC
+*.MOV
+*.mov
+__pycache__/
+*.log
+.DS_Store

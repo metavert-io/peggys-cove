@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Peggys Cove, a 3D simulation</title>
+  <meta name="description" content="A 3D simulation modeled after Peggys Cove, Nova Scotia, in your web browser: built from map data and photographs, with waves computed live by Daedala." />
+  <!-- the page's own code, its style and its still, dropped on the way: asked for again under a new address (a browser keeps a module's failure for the old one), after .5, 1.5 and 4 s, then every 15. All other files: shared/line.js -->
+  <script>{ const tried = {}; addEventListener('error', e => { const o = e.target, kind = o?.tagName, img = kind === 'IMG'; if (img ? o.id !== 'first' : kind !== 'SCRIPT' && !(kind === 'LINK' && o.rel === 'stylesheet')) return;
+    const key = kind === 'LINK' ? 'href' : 'src', at = o[key].split('?')[0], n = tried[at] = (tried[at] ?? 0) + 1; if (img && n > 3) return o.remove();
+    setTimeout(() => { if (!o.isConnected) return; if (img) return void (o.src = `${at}?${n}`); const next = document.createElement(kind); for (const a of o.attributes) next.setAttribute(a.name, a.value); next[key] = `${at}?${n}`; o.replaceWith(next); }, [500, 1500, 4000][n - 1] ?? 15000); }, true); }</script>
+  <link rel="stylesheet" href="./src/style.css" />
+  <!-- the lists of files, asked for at once: else each part waits a journey more before it can ask for its own -->
+  <link rel="preload" vite-ignore as="fetch" crossorigin href="./data/granite/granite.json" />
+  <link rel="preload" vite-ignore as="fetch" crossorigin href="./data/rock/rock.json" />
+  <link rel="preload" vite-ignore as="fetch" crossorigin href="./data/far/far.json" />
+  <link rel="preload" vite-ignore as="fetch" crossorigin href="./data/sea/shore.json" />
+  <link rel="preload" vite-ignore as="fetch" crossorigin href="./data/sea/water.json" />
+  <link rel="preload" vite-ignore as="fetch" crossorigin href="./data/walk/walk.json" />
+</head>
+<body class="loading">
+  <!-- the opening view as the page itself draws it (tools/first.mjs), seen until the page draws it live; any other view opens without it -->
+  <img id="first" vite-ignore src="./data/first/opening.webp" fetchpriority="high" alt="" onload="document.body.classList.add('still')" />
+  <script>if (/[?&](shot|eye|review|look|sea|rain)\b/.test(location.search)) document.getElementById('first')?.remove();
+    // a drag before the page is alive is kept, and the finger that is still down (place/walk.js, take)
+    { const h = window.__held = { x: 0, y: 0, id: null, at: null, off: null }, on = { pointerdown(e) { if (h.id === null) { h.id = e.pointerId; h.at = e; } }, pointermove(e) { if (e.pointerId === h.id) { h.x += e.clientX - h.at.clientX; h.y += e.clientY - h.at.clientY; h.at = e; } }, pointerup(e) { if (e.pointerId === h.id) h.id = null; } }; on.pointercancel = on.pointerup;
+      for (const k in on) addEventListener(k, on[k], true); h.off = () => { for (const k in on) removeEventListener(k, on[k], true); }; }</script>
+  <div id="veil"><h1>Peggys Cove</h1><p>a 3D simulation modeled after the place in Nova Scotia</p><p id="say">Getting the rocks ready…</p><div id="bar"><i></i></div></div>
+  <!-- what one looks at, always there: nobody is to take it for a film of the place (it comes when the title goes, which says the same) -->
+  <p id="what">3D simulation modeled after <span>Peggys Cove, Nova Scotia</span></p>
+  <nav id="look" aria-label="Look at"><p id="hint"></p><button data-look="gully">Gully</button><button data-look="boulders">Boulders</button><button data-look="lighthouse">Lighthouse</button><button id="lead">Walk to the lighthouse</button><button id="home" hidden>Back to the start</button></nav>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

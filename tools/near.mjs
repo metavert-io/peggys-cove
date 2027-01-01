@@ -1,0 +1,23 @@
+// node tools/near.mjs [webkit]: the lighthouse from arm's length as it comes in. The camera goes at 3 m/s from 40 m off to .7 m before the stickers; it says when the middle and the finest pictures were asked for and were there, the longest
+//   time between two pictures while they came, the bytes, and that nothing of them was asked for from far off. The same way back and once more, with all of it there, is what the card's other users cost.
+//   In Chrome's engine then the card's time before the stickers with the near walls and with the far ones (timer.mjs). SIZE, DPR: the picture (1600x900, 1).  LEAN: a phone's page.  OUT: a file for the last picture.  Exit code 1: asked too early, over 12 MB, or over 50 ms.
+import { open } from './browser.mjs'; import { timer } from './timer.mjs';
+const engine = process.argv[2] ?? 'chromium', [W, H] = (process.env.SIZE ?? '1600x900').split('x').map(Number), dpr = +(process.env.DPR ?? 1);
+const { page, close, version } = await open(`?shot&scale=1${engine === 'chromium' ? '&gputime' : ''}${process.env.LEAN ? '&light=' + process.env.LEAN : ''}&eye=0,40,60&at=0,10,0`, { width: W, height: H, dpr, engine, args: ['--enable-dawn-features=allow_unsafe_apis', '--disable-dawn-features=timestamp_quantization'], before: p => p.addInitScript(() => performance.setResourceTimingBufferSize(3000)) });
+let bad = 0;
+try {
+  await page.waitForFunction(() => window.__page.ctx.close && window.__page.whole, null, { timeout: 60000 });
+  const r = await page.evaluate(async () => {
+    const { app, ctx, THREE } = window.__page, c = app.camera, D = new THREE.Vector3(4.887, 12.45, 5.83), n = new THREE.Vector3(0.413, 0, -0.911), at = d => { c.position.copy(D).addScaledVector(n, d); c.position.y += d > 4 ? Math.min(0.06 * d, 1.5) : 0; c.lookAt(D); c.updateMatrixWorld(); };
+    const near = () => performance.getEntriesByType('resource').filter(e => /lighthouse\/(near-|close|grain)/.test(e.name)), sum = l => l.reduce((s, e) => s + (e.encodedBodySize || e.decodedBodySize), 0) / 1e6, early = near().length, log = [];
+    const go = async (from, to, speed, wait) => { let last = performance.now(), d = from, state = ctx.close.state(), worst = 0, slow = 0, count = 0, still = 0; const t0 = last, all = [];
+      await new Promise(done => { const f = t => { const now = performance.now(), dt = now - last; last = now; count++; all.push(dt); if (dt > worst) worst = dt; if (dt > 50) { slow++; log.push([+(now - t0).toFixed(0), +d.toFixed(1), ctx.close.state(), 'busy ' + ctx.close.busy(), +dt.toFixed(0) + ' ms']); }
+        if (ctx.close.state() !== state) { state = ctx.close.state(); log.push([+(now - t0).toFixed(0), +d.toFixed(1), 'now ' + state]); }
+        d = to < from ? Math.max(to, d - speed * Math.min(dt, 100) / 1000) : Math.min(to, d + speed * Math.min(dt, 100) / 1000); at(d); if (d === to && (!wait || (ctx.close.state() === wait && !ctx.close.busy())) && ++still > 60 || now - t0 > 60000) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }); all.sort((a, b) => a - b); return { worst: +worst.toFixed(0), middle: +all[all.length >> 1].toFixed(1), slow, count }; };
+    at(40); await new Promise(r => setTimeout(r, 1500)); const empty = await go(40, 30, 3), come = await go(40, 0.7, 3, ctx.lean > 1 ? 'middle' : 'fine'); const mb = sum(near()); log.push('again'); const again = await go(8, 0.7, 3); return { early, empty, come, again, mb, files: near().map(e => [e.name.split('/').pop().split('?')[0], Math.round((e.encodedBodySize || e.decodedBodySize) / 1000)]), log };
+  });
+  console.log(engine, version, `${W} x ${H} at ${dpr}`); for (const l of r.log) console.log('  ', l.join ? l.join('  ') : l); console.log('asked for from far off:', r.early, '| files', r.files.map(f => f.join(' ')).join(', '), '| in all', r.mb.toFixed(2), 'MB'); console.log('between two pictures, ms: far off', r.empty, 'coming', r.come, 'again, all there', r.again);
+  if (r.early || r.mb > 12 || r.come.worst > 50) bad = 1;
+  if (process.env.OUT) await page.locator('canvas').first().screenshot({ path: process.env.OUT });
+  if (engine === 'chromium') { await page.evaluate(timer); const t = await page.evaluate(async () => { const { ctx } = window.__page, g = ctx.parts.close?.[0]; const on = v => () => { g.visible = v; ctx.lighthouse.walls(!v); }; return window.__timer.turns({ near: on(true), far: on(false) }, 10); }); console.log('the card, ms: near walls', t.near.all.toFixed(2), 'far walls', t.far.all.toFixed(2), 'more', (t.near.all - t.far.all).toFixed(2), '| middle', t.near.middle.toFixed(2), t.far.middle.toFixed(2)); }
+} finally { await close(); } process.exit(bad);

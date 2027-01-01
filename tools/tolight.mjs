@@ -1,0 +1,29 @@
+// node tools/tolight.mjs <keys|click|tap|button> [webkit|chromium] [out folder]: from the start to the lighthouse on the page itself, as a visitor would go, in real time (half a minute to a minute).
+//   keys: the button turns to the light, then W, and a step aside where that leads no farther; click, tap: on the tower's foot, however far; button: "Walk to the lighthouse". Then once more by the button, stopped by a key on the way.
+//   It must arrive within 6 m of the tower's wall (by the button: at the end of the way); the eyes never move more than 5 cm a sixtieth of a second and are never under the ground. OUT: pictures on the way, every 7 s. Exit code 1 when something doesn't hold.
+import { mkdirSync } from 'node:fs'; import { open } from './browser.mjs';
+const [how = 'button', engine = 'chromium', out] = process.argv.slice(2), touch = how === 'tap', { page, version, close } = await open('?scale=1', { width: touch ? 820 : 1280, height: touch ? 1180 : 720, engine, touch }); let failed = 0; if (out) mkdirSync(out, { recursive: true });
+const say = (ok, what, how) => { if (!ok) failed++; console.log(ok ? 'ok   ' : 'FAIL ', what, `(${how})`); }, wait = ms => page.waitForTimeout(ms), f = (x, n = 1) => x.toFixed(n);
+try {
+  await wait(1500);
+  await page.evaluate(() => {
+    const { app, ctx } = window.__page, v = ctx.viewer, t = window.__trip = { way: 0, jump: 0, low: 9, n: 0, late: 0, most: 0, at: null }; let last = v.eye(), then = performance.now();
+    app.onFrame(dt => { const e = v.eye(), d = Math.hypot(...e.map((x, i) => x - last[i])), now = performance.now(), ms = now - then; then = now; t.way += Math.hypot(e[0] - last[0], e[2] - last[2]); if (d < 1) { const j = d * Math.min(1, 1 / 60 / Math.max(dt, 1 / 240)); if (j > t.jump) { t.jump = j; t.at = [e[0], -e[2]].map(x => +x.toFixed(1)); } } t.low = Math.min(t.low, e[1] - v.heightAt(e[0], e[2])); t.n++; if (ms > 34) t.late++; t.most = Math.max(t.most, ms); last = e; });
+  });
+  const now = () => page.evaluate(() => { const v = window.__page.ctx.viewer, e = v.eye(); return { e: e[0], n: -e[2], y: e[1], off: Math.hypot(e[0] - 1.93, -e[2] + 5.21) - 2.9, led: v.leading(), moving: v.walker.moving }; }), t0 = Date.now(), secs = () => (Date.now() - t0) / 1000; let k = 0;
+  const watch = async (until, most) => { let p = await now(), idle = 0; const at = Date.now(); while (Date.now() - at < most * 1000) { await wait(1000); const q = await now(); if (out && ++k % 7 === 1) await page.screenshot({ path: `${out}/${how}-${engine}-${String(k).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 85 }); idle = Math.hypot(q.e - p.e, q.n - p.n) < 0.15 ? idle + 1 : 0; p = q; if (await until(q, idle)) break; } return p; };
+  const foot = () => page.evaluate(() => { const { app, THREE } = window.__page, p = new THREE.Vector3(3.6, 13, 2.8).project(app.camera); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; });
+  if (how === 'button') { await page.click('#lead'); const p = await watch(q => !q.led, 110); const [e, n] = await page.evaluate(() => window.__page.ctx.place.ways.lighthouse.by.at(-1)), left = Math.hypot(p.e - e, p.n - n); say(left < 0.3, 'the button leads to the lighthouse', `${f(secs())} s, ${f(left, 2)} m from the end of the way, at E ${f(p.e)} N ${f(p.n)}, ${f(p.off)} m from its wall`); }
+  else {
+    await page.click('button[data-look=lighthouse]'); await wait(2500);
+    if (how === 'keys') { await page.keyboard.down('KeyW'); let aside = 0; const p = await watch(async (q, idle) => { if (q.off < 2.5) return true; if (idle >= 2 && aside++ < 8) { await page.keyboard.down('KeyA'); await wait(1500); await page.keyboard.up('KeyA'); await page.keyboard.up('KeyW'); await page.click('button[data-look=lighthouse]'); await wait(2300); await page.keyboard.down('KeyW'); } return false; }, 90); await page.keyboard.up('KeyW'); say(p.off < 6, 'the W key leads up to the lighthouse', `${f(secs())} s, ${aside} steps aside, ends E ${f(p.e)} N ${f(p.n)}, ${f(p.off)} m from its wall`); }
+    else { const [x, y] = await foot(); if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); const p = await watch((q, idle) => idle >= 2, 100); say(p.off < 6, `one ${how} on the tower's foot, ${Math.round(x)}, ${Math.round(y)}, leads there`, `${f(secs())} s, ends E ${f(p.e)} N ${f(p.n)}, ${f(p.off)} m from its wall`); }
+  }
+  if (out) { await wait(3200); await page.screenshot({ path: `${out}/${how}-${engine}-end.jpg`, type: 'jpeg', quality: 88 }); }
+  const t = await page.evaluate(() => window.__trip); say(t.jump <= 0.05, 'the eyes move evenly', `at most ${f(t.jump * 100)} cm a sixtieth of a second, at E ${t.at?.[0]} N ${t.at?.[1]}; ${f(t.way, 0)} m walked`); say(t.low > 0.8, 'and stay over the ground', `lowest ${f(t.low, 2)} m`); console.log(`      ${t.n} pictures, ${t.late} later than 34 ms, the longest ${f(t.most, 0)} ms`);
+  if (how === 'button' && engine === 'chromium') {
+    await page.click('#home'); await wait(1200); await page.click('#lead'); await wait(5000); const a = await now(); await page.keyboard.press('KeyS'); await wait(700); const b = await now(); await wait(800); const c = await now(); say(a.led && !b.led && Math.hypot(c.e - b.e, c.n - b.n) < 0.05, 'any key ends being led', `after ${f(Math.hypot(a.e - 27.2, a.n - 31.6))} m; stands ${f(Math.hypot(c.e - a.e, c.n - a.n))} m farther`);
+    await page.click('#lead'); await wait(3000); await page.mouse.click(640, 300); await wait(700); const d = await now(); await wait(800); const e = await now(); say(!d.led && Math.hypot(e.e - d.e, e.n - d.n) < 0.05, 'so does a touch', `stands at E ${f(e.e)} N ${f(e.n)}`);
+  }
+} catch (e) { failed++; console.log('FAIL ', String(e.message).slice(0, 500)); } finally { await close(); }
+console.log(`${engine} ${version}, ${how}: ${failed ? `${failed} failed` : 'all hold'}`); process.exit(failed ? 1 : 0);

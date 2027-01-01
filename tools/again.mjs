@@ -1,0 +1,15 @@
+// Does the page start every time? node tools/again.mjs <webkit|chromium> <times> [query, light=2]: opened anew in a new browser each time, as a phone has it (393 x 852, three points to one, by finger); of every start that fails: where.
+//   BASE, WEBKIT: see tools/browser.mjs. SHOT=1: with ?shot. JITTER=<ms>: every file comes up to so much later, by chance: things that hang on who comes first then show themselves sooner. TICK=<ms>: files are handed out together, all that have come since the last tick: things that must not begin at the same instant then do. Exit code 1 when one doesn't start.
+import { open } from './browser.mjs';
+const [engine = 'webkit', times = '10', query = 'light=2'] = process.argv.slice(2), N = +times, bad = [], took = []; let lean = null;
+for (let i = 0; i < N; i++) {
+  let b = null, page = null; const at = Date.now(), heard = [];
+  try {
+    b = await open(`?${process.env.SHOT ? 'shot&' : ''}${query}`, { width: 393, height: 852, dpr: 3, touch: true, engine, quiet: true, before: async p => { page = p; p.on('console', m => { if (m.type() === 'error') heard.push(m.text().slice(0, 1500)); }); p.on('pageerror', e => heard.push(String(e?.stack ?? e).slice(0, 1500))); await p.addInitScript(([ms, tick]) => {
+      const get = fetch, waiting = []; if (tick) setInterval(() => { for (const f of waiting.splice(0)) f(); }, tick);
+      if (ms || tick) window.fetch = async (...a) => { let r = await get(...a); if (ms) await new Promise(ok => setTimeout(ok, Math.random() * ms)); if (tick) { const { ok, status, headers, url } = r, body = await r.arrayBuffer(); await new Promise(go => waiting.push(go)); r = ok ? Object.assign(new Response(body, { status, headers }), { arrayBuffer: async () => body, json: async () => JSON.parse(new TextDecoder().decode(body)) }) : new Response(null, { status }); Object.defineProperty(r, 'url', { value: url }); } return r; };
+    }, [+(process.env.JITTER ?? 0), +(process.env.TICK ?? 0)]); await p.addInitScript(() => { const was = console.error; console.error = (...a) => was.apply(console, a.map(x => (x instanceof Error ? `${x.message}\n${x.stack}` : x))); }); } });
+    took.push(Date.now() - at); lean = await b.page.evaluate(() => window.__page.lean); await b.page.waitForFunction(() => window.__page.whole || window.__page.error, null, { timeout: 30000 }).catch(() => heard.push('not whole after 30 s')); if (heard.length) throw Error('it started, but not without errors');
+  } catch (e) { bad.push(i + 1); console.log(`FAIL  start ${i + 1}: ${String(e.message).slice(0, 200)}`); for (const w of [...new Set(heard)].slice(0, 3)) console.log('      ', w.slice(0, 1500)); } finally { await b?.close(); }
+}
+took.sort((a, b) => a - b); console.log(`${bad.length ? 'FAIL ' : 'ok   '} ${engine}, ${query || 'as the device says'}: ${N - bad.length} of ${N} starts well, lean ${lean}; alive after ${((took[took.length >> 1] ?? NaN) / 1000).toFixed(1)} s in the middle, the browser's own start included`); process.exit(bad.length ? 1 : 0);

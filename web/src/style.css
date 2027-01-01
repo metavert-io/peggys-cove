@@ -1,0 +1,86 @@
+:root { color-scheme: dark; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1216; color: #f2f4f5; }
+canvas { display: block; touch-action: none; outline: none; }
+#veil { position: fixed; inset: 0; z-index: 5; display: grid; align-content: center; justify-items: center; gap: 12px; background: #0d1216; transition: opacity 1.2s ease; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* the still: 62 degrees high; the page shows 50 of them, 54 in a window less than 1.5 times as wide as high, all in an upright one (place/walk.js) */
+#first { position: fixed; z-index: 4; left: 50%; top: 50%; height: 128.86dvh; min-width: 100vw; object-fit: cover; transform: translate(-50%, -50%); transition: opacity .9s ease; pointer-events: none; }
+@media (max-aspect-ratio: 1499/1000) { #first { height: 117.93dvh; } }
+@media (max-aspect-ratio: 999/1000) { #first { height: 100dvh; } }
+body:not(.loading) #first { opacity: 0; }
+body.still #veil { background: none; align-content: start; padding-top: 15dvh; text-shadow: 0 1px 14px #0009; }
+@media (max-height: 480px) { body.still #veil { padding-top: 7dvh; gap: 6px; } }   /* (a telephone held across: its words end over the horizon, not in the foam) */
+#veil h1 { margin: 0; font-weight: 500; font-size: clamp(30px, 5vw, 52px); letter-spacing: .01em; }
+#veil p { margin: 0; opacity: .75; min-height: 1.5em; max-width: calc(100vw - 32px); text-wrap: balance; }
+#bar { width: min(260px, 60vw); height: 3px; border-radius: 2px; background: #ffffff22; overflow: hidden; }
+#bar i { display: block; height: 100%; width: 0; background: #e8e3da; transition: width .3s; }
+body:not(.loading) #veil { opacity: 0; pointer-events: none; }
+#look { position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 20px); gap: 8px; z-index: 3; transition: opacity .6s; pointer-events: none; }
+#look button { pointer-events: auto; font: inherit; color: #fff; background: #10181ecc; border: 1px solid #ffffff2e; border-radius: 999px; padding: 9px 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#look button:focus-visible { background: #22303acc; outline: none; border-color: #ffffff88; }
+@media (hover: hover) { #look button:hover { background: #22303acc; border-color: #ffffff88; } }   /* (a finger leaves no hover behind) */
+#look button[hidden] { display: none; }
+@media (pointer: coarse) { #look button { padding: 11px 18px; } }
+/* the sea from calm to storm and the sky from clear to rain (shell/weather.js): beside the buttons, on a telephone behind the button "Weather", in rows over them */
+#weatherbutton { display: none; }
+#look #weatherbutton[aria-expanded="true"] { border-color: #ffffffb0; background: #22303acc; }
+#weather { display: flex; gap: 8px; }
+.slide { position: relative; pointer-events: auto; display: flex; align-items: center; gap: 10px; box-sizing: border-box; background: #10181ecc; border: 1px solid #ffffff2e; border-radius: 999px; padding: 0 18px; user-select: none; -webkit-user-select: none; }
+.slide .track { position: relative; display: flex; align-items: center; width: 132px; height: 100%; min-height: 40px; }
+.slide .track i { position: absolute; left: calc(8px + (100% - 16px) * var(--at)); top: calc(50% + 9px); width: 2px; height: 6px; margin-left: -1px; border-radius: 1px; background: #ffffffb0; pointer-events: none; }
+.slide input { -webkit-appearance: none; appearance: none; width: 100%; height: 100%; margin: 0; background: none; cursor: pointer; outline: none; touch-action: none; }
+.slide input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: #ffffff4d; }
+.slide input::-moz-range-track { height: 3px; border-radius: 2px; background: #ffffff4d; }
+.slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6.5px; border-radius: 50%; background: #fff; border: 0; }
+.slide input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 0; }
+.slide small { position: absolute; left: 0; right: 0; top: calc(100% + 2px); text-align: center; font-size: 12px; line-height: 16px; text-shadow: 0 0 3px #000c, 0 1px 10px #000c; opacity: 0; transition: opacity .4s; pointer-events: none; }
+.slide small.on { opacity: 1; }
+.slide:hover, .slide:focus-within { border-color: #ffffff88; }
+.slide input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #10181e, 0 0 0 5px #fff; }
+.slide input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #10181e, 0 0 0 5px #fff; }
+@media (pointer: coarse), (max-width: 760px) {
+  #look #weatherbutton { display: block; }
+  #look:not(.weatheropen) #weather { display: none; }
+  /* (one under the other, side by side where a telephone lies on its side; the words as wide in both, so that the tracks begin and end alike) */
+  #weather { order: -1; flex: 0 0 100%; flex-wrap: wrap; justify-content: center; margin-bottom: 2px; } .slide { flex: 1 1 290px; max-width: 420px; } .slide > span:not(.track) { min-width: 2.6em; } .slide > .track + span { text-align: right; } .slide .track { flex: 1; width: auto; min-height: 46px; }
+  .slide input::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10.5px; } .slide input::-moz-range-thumb { width: 24px; height: 24px; } .slide .track i { left: calc(12px + (100% - 24px) * var(--at)); top: calc(50% + 13px); }
+  /* (what the sky is doing, over both sliders, where the hint stood) */
+  #hint { order: -2; } #weather { position: relative; } .slide { position: static; } .slide small { top: auto; bottom: calc(100% + 6px); }
+}
+/* (a row of its own over the buttons, however many rows these take) */
+#hint { flex: 0 0 100%; margin: 0 0 6px; text-align: center; text-shadow: 0 0 3px #000c, 0 1px 10px #000c; transition: opacity 1.2s; }
+#hint.off { opacity: 0; }
+body.loading #hint, body.shot #hint, body.reviewing #hint, #hint:empty { display: none; }
+body.loading #look, body.shot #look, body.reviewing #look { display: none; }
+/* a link over something in the world (shell/link.js): seen by the hand, the status line and the keyboard's frame only; under the buttons */
+#link { position: fixed; z-index: 1; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; outline: none; }
+#link:focus-visible { box-shadow: inset 0 0 0 3px #1b6fe0; }
+#link[hidden] { display: none; }
+/* where it all comes from (shell/sources.js): a quiet word in the corner where no control ever is, and its panel */
+#sources { position: fixed; z-index: 3; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); font: inherit; font-size: 13px; line-height: 20px; color: #fff; opacity: .8; background: none; border: 1px solid #0000; border-radius: 999px; padding: 12px 14px; cursor: pointer; text-shadow: 0 0 3px #000c, 0 1px 10px #000c; -webkit-tap-highlight-color: transparent; }
+#sources:focus-visible { opacity: 1; outline: none; background: #22303acc; border-color: #ffffff88; }
+@media (hover: hover) { #sources:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; } }
+body.loading #sources, body.shot #sources, body.reviewing #sources { display: none; }
+/* what the page is, in the other corner: words only, a finger or the mouse goes through them; in two lines where one would come near "Sources" */
+#what { position: fixed; z-index: 3; top: max(6px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); margin: 0; padding: 13px 15px; font-size: 13px; line-height: 20px; color: #fff; opacity: .8; text-shadow: 0 0 3px #000c, 0 1px 10px #000c; pointer-events: none; user-select: none; -webkit-user-select: none; transition: opacity 1.2s ease; }
+@media (max-width: 519px) { #what span { display: block; } }
+body.loading #what { opacity: 0; }
+body.shot #what, body.reviewing #what { display: none; }
+#panel { box-sizing: border-box; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; overflow: auto; overscroll-behavior: contain; color: #f2f4f5; background: #10181e; border: 1px solid #ffffff2e; border-radius: 16px; }
+#panel::backdrop { background: #0006; }
+#panel > div { padding: 20px 22px 6px; }
+#panel footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: 8px 16px 14px; background: #10181e; }
+#panel footer::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 36px; background: linear-gradient(#10181e00, #10181e); pointer-events: none; }
+#panel h2 { outline: none; margin: 0 0 8px; font-size: 20px; font-weight: 500; }
+#panel h3 { margin: 14px 0 2px; font-size: 13px; font-weight: 600; opacity: .75; }
+#panel p { margin: 0; }
+#panel a { color: #cfe3ff; text-underline-offset: 2px; }
+#panel a:focus-visible, #panel button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
+#panel button { margin: 0; font: inherit; color: #fff; background: #22303a; border: 1px solid #ffffff2e; border-radius: 999px; padding: 10px 20px; min-height: 44px; cursor: pointer; }
+#panel button:focus-visible { border-radius: 999px; }
+body.shot #veil { display: none; }
+#review { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; background: #0008; padding: 6px 8px; border-radius: 10px; z-index: 6; font-size: 13px; }
+#review button { font: inherit; color: #fff; background: #0000; border: 1px solid #fff4; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+#review button.on { background: #fff; color: #111; }
+#review a { color: #cfe3ff; padding: 0 4px; }
+body.shot #review { display: none; }
+#err { position: fixed; inset: auto 0 0 0; padding: 14px 18px; background: #5b1a12; z-index: 9; }

@@ -1,0 +1,11 @@
+{
+  "name": "peggys-cove",
+  "title": "Peggys Cove",
+  "edition": 3,
+  "description": "Peggys Cove, Nova Scotia, as it was on a clear December morning: the granite below the lighthouse to walk on, the surf breaking on it live, rebuilt from a public laser survey and photographs taken there. Made with Daedala, live in three.js WebGPU.",
+  "cli": "node --import ./tools/register.mjs tools/daedala-cli.mjs",
+  "scenes": ["scenes/**/*.ts"],
+  "outputs": ["web/public/data/**"],
+  "page": { "dev": "http://127.0.0.1:4905/", "preview": "http://127.0.0.1:4906/", "run": "npm run dev", "build": "npx vite build web", "dist": "web/dist", "entry": "index.html", "shot": "node tools/still.mjs <out folder> <spec.json>" },
+  "daedala": ">=0.1.6"
+}
